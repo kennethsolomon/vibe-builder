@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo-wordmark.svg" alt="Vibe Builder" width="300" />
+</p>
+
 # Vibe Builder
 
 A locally-hosted, single-user "vibe-coding" web builder — describe a website in
@@ -11,49 +15,35 @@ key is used or stored anywhere.
 
 ---
 
-## Prerequisites
+## Getting started
 
-1. **Node.js 20+** (built/tested on Node 24).
-2. **Claude Code CLI** installed and on your `PATH`, and logged in:
-   ```bash
-   claude login
-   ```
-   The app uses your subscription token from the keychain. It explicitly
-   **strips `ANTHROPIC_API_KEY`** from the spawned child's environment so it can
-   never silently fall back to paid API billing.
-
-## Installation (fresh machine)
-
-Requirements:
+### Requirements
 
 - **Node.js 20+** (built/tested on Node 24) and the bundled `npm`.
-- **Claude Code CLI** installed and on your `PATH`, logged in with an **active
-  subscription** (`claude login`). Generation runs through your subscription
-  OAuth token — there is no API key to configure.
+- **Claude Code CLI** on your `PATH`, logged in with an **active subscription**:
+  ```bash
+  claude login
+  ```
+  The app uses your subscription OAuth token from the keychain and **strips
+  `ANTHROPIC_API_KEY`** from the spawned child's environment, so it can never
+  silently fall back to paid API billing.
 
-Set it up:
+### Install and run
 
 ```bash
-# 1. Clone
 git clone git@github.com:kennethsolomon/vibe-builder.git
 cd vibe-builder
-
-# 2. Install dependencies (root + backend + frontend)
-npm run install:all
-#   equivalently:
-#     npm install
-#     npm --prefix backend install
-#     npm --prefix frontend install
-
-# 3. Run (installs deps on first launch if you skipped step 2)
+npm run install:all   # root + backend + frontend (optional: start.sh does it too)
 ./start.sh
 ```
 
-Then open **http://127.0.0.1:5317** in your browser.
+Then open **http://127.0.0.1:5317**.
 
-`start.sh` checks that the `claude` CLI is on your `PATH`, installs any missing
-`node_modules`, and launches the backend (Fastify, port `4317`) and frontend
-(Vite, port `5317`) together via `npm run dev`.
+`start.sh` checks that `claude` is on your `PATH`, installs any missing
+`node_modules`, and runs both processes via `npm run dev`:
+
+- Backend (Fastify): http://127.0.0.1:4317
+- Frontend (Vite):   http://127.0.0.1:5317  ← open this
 
 ### Troubleshooting
 
@@ -69,24 +59,6 @@ Then open **http://127.0.0.1:5317** in your browser.
 - **`better-sqlite3` build errors on `npm install`** — you need a Node version
   with a matching prebuilt binary (Node 20+). Re-run `npm --prefix backend
   install` after switching Node versions.
-
-## Quick start
-
-```bash
-./start.sh
-```
-
-This installs dependencies on first run, then launches both processes:
-
-- Backend (Fastify): http://127.0.0.1:4317
-- Frontend (Vite):   http://127.0.0.1:5317  ← open this
-
-Or manually:
-
-```bash
-npm run install:all   # one-time
-npm run dev           # backend + frontend together
-```
 
 ## How to use
 
@@ -198,6 +170,7 @@ Deleting the currently-open project returns the UI to the new-site state.
 ```
 vibe-builder/
 ├── start.sh                  # installs deps + runs both processes
+├── assets/                   # logo + wordmark (SVG)
 ├── package.json              # root: concurrently runs backend + frontend
 ├── backend/                  # Node + Fastify
 │   └── src/
@@ -206,6 +179,7 @@ vibe-builder/
 │       ├── prompt.js         # anti-AI-slop system prompt + niche brief injection
 │       ├── niches.js         # niche -> design brief map (hotel, cafe, resort, …)
 │       ├── interview.js      # deterministic requirements-interview script
+│       ├── stack-recommend.js # production-app stack recommendation heuristic
 │       ├── validate.js       # slug sanitization, model/string validation (boundaries)
 │       ├── db.js             # better-sqlite3 project metadata store
 │       └── config.js         # paths, port, allowed models, timeout
@@ -214,7 +188,8 @@ vibe-builder/
 │       ├── App.jsx           # layout + project state
 │       ├── api.js            # REST client + SSE stream parser (POST + body)
 │       ├── streamFormat.js   # claude stream-json -> readable activity lines
-│       └── components/       # Sidebar, NewProject, Interview, Workspace, Preview
+│       └── components/       # Sidebar, NewProject, Interview, Workspace, Preview,
+│                             # StackPicker, AppRunInfo
 └── generated/<slug>/         # generated sites (git-ignored)
 ```
 
@@ -270,15 +245,11 @@ Environment variables (all optional):
 
 ## Known limitations
 
-- Logo *upload* is acknowledged in the interview but the binary-upload endpoint
-  is not yet wired — choosing "I'll upload a logo" currently falls back to a text
-  wordmark. Placeholder-wordmark path is fully functional.
 - Generation quality depends on the chosen model; Haiku is fast but less
   polished than Sonnet/Opus. **Production-app mode on Haiku** can run out of
   turns while scaffolding a full framework (e.g. `composer create-project`):
   it will reliably produce the `tasks/todo.md` plan + start scaffolding, but a
   full app build is more reliable on Sonnet/Opus.
 - Concurrency: a second generation on the **same** project while one is in
-  flight is now rejected with **HTTP 409** (in-memory per-project lock).
+  flight is rejected with **HTTP 409** (in-memory per-project lock).
   Different projects can still generate in parallel.
-```
